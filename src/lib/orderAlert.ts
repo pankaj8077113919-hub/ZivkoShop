@@ -1,4 +1,3 @@
-const EMAIL_WORKER_URL = "https://zivkoshop-email.pankaj8077113919.workers.dev";
 const TELEGRAM_WORKER_URL =
 "https://zivkoshop-telegram.pankaj8077113919.workers.dev";
 const WEB3FORMS_URL = "https://api.web3forms.com/submit";
@@ -10,7 +9,6 @@ const seen = new Set<string>(JSON.parse(localStorage.getItem(SENT_KEY) || "[]"))
 if (seen.has(orderId)) return;
 try {
 await Promise.allSettled([
-      fetch(EMAIL_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, summary }) }),
 fetch(TELEGRAM_WORKER_URL, {
 method: "POST",
 headers: { "Content-Type": "application/json" },
