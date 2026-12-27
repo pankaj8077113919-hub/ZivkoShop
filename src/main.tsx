@@ -70,7 +70,13 @@ function App() {
     e.preventDefault();
     const orderId = `ORD-${Date.now()}`;
     const text = `Name: ${name} | Contact: ${contact} | Google: ${userEmail || "Guest"} | Items: ${summary || "None"} | Note: ${note}`;
-    setStatus("भेजा जा रहा है...");
+    
+fetch("https://zivkoshop-email.pankaj8077113919.workers.dev", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ orderId: "WEB-" + Date.now(), summary })
+}).catch(() => {});
+setStatus("भेजा जा रहा है...");
     await sendOrderAlert(orderId, text);
     setStatus(`Order ${orderId} भेजा गया (Telegram + EmailJS)।`);
     setCart({});
