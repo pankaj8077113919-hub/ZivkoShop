@@ -22,7 +22,7 @@ headers: {
 },
 body: JSON.stringify({
 access_key: WEB3FORMS_KEY,
-subject: ZivkoShop New Order: ${orderId},
+subject: "ZivkoShop New Order: " + orderId,
 from_name: "ZivkoShop Orders",
 orderId,
 details: summary
@@ -30,7 +30,7 @@ details: summary
 })
 ]);
 seen.add(orderId);
-localStorage.setItem(SENT_KEY, JSON.stringify([...seen]));
+localStorage.setItem(SENT_KEY, JSON.stringify(Array.from(seen)));
 } catch {
 // Non-blocking
 }
