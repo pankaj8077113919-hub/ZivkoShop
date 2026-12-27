@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import ReactDOM from "react-dom/client";
-​type Product = { id: string; name: string; price: number; category: string; stock: number; area: string };
+type Product = { id: string; name: string; price: number; category: string; stock: number; area: string };
 type Order = {
 id: string;
 items: { product: Product; qty: number }[];
@@ -11,20 +11,20 @@ pincode: string;
 status: "Pending" | "Packed" | "Out for Delivery" | "Delivered";
 rating?: { itemStars: number; riderStars: number; note: string };
 };
-​const WORKER_URL = "https://zivkoshop-email.pankaj8077113919.workers.dev";
-​const PRODUCTS: Product[] = [
+const WORKER_URL = "https://zivkoshop-email.pankaj8077113919.workers.dev";
+const PRODUCTS: Product[] = [
 { id: "p1", name: "Zivko Classic Tee", price: 499, category: "Apparel", stock: 12, area: "201001" },
 { id: "p2", name: "Zivko Daily Mug", price: 299, category: "Home", stock: 4, area: "302001" },
 { id: "p3", name: "Zivko Tote Bag", price: 599, category: "Accessories", stock: 3, area: "201001" },
 ];
-​function sendAlert(orderId: string, summary: string) {
+function sendAlert(orderId: string, summary: string) {
 fetch(WORKER_URL, {
 method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({ orderId, summary }),
 }).catch(() => {});
 }
-​function App() {
+function App() {
 const [portal, setPortal] = useState<"shop" | "orders" | "delivery" | "seller" | "admin">("shop");
 const [cart, setCart] = useState<Record<string, number>>({});
 const [orders, setOrders] = useState<Order[]>([]);
@@ -33,14 +33,14 @@ const [contact, setContact] = useState("");
 const [address, setAddress] = useState("");
 const [pincode, setPincode] = useState("");
 const [statusMsg, setStatusMsg] = useState("");
-​const cartItems = useMemo(
+const cartItems = useMemo(
 () => PRODUCTS.filter((p) => (cart[p.id] || 0) > 0).map((product) => ({ product, qty: cart[product.id] })),
 [cart]
 );
 const total = cartItems.reduce((sum, x) => sum + x.product.price * x.qty, 0);
 const lowStock = PRODUCTS.filter((p) => p.stock <= 5);
-​const addToCart = (id: string) => setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-​const placeOrder = (e: React.FormEvent) => {
+const addToCart = (id: string) => setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+const placeOrder = (e: React.FormEvent) => {
 e.preventDefault();
 if (!cartItems.length) return setStatusMsg("Cart खाली है");
 const orderId = "ZVK-" + Date.now().toString().slice(-6);
@@ -60,11 +60,11 @@ setCart({});
 sendAlert(orderId, summary);
 setStatusMsg("Order " + orderId + " placed & alert sent");
 };
-​const setOrderStatus = (id: string, status: Order["status"]) =>
+const setOrderStatus = (id: string, status: Order["status"]) =>
 setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
-​const saveRating = (id: string, itemStars: number, riderStars: number, note: string) =>
+const saveRating = (id: string, itemStars: number, riderStars: number, note: string) =>
 setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, riderStars, note } } : o)));
-​return (
+return (
 <div style={{ maxWidth: 880, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif" }}>
 <header style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
 <h1 style={{ margin: 0 }}>ZivkoShop</h1>
@@ -76,7 +76,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 ))}
 </nav>
 </header>
-​{portal === "shop" && (
+{portal === "shop" && (
 <div style={{ display: "grid", gap: 16 }}>
 <section style={{ display: "grid", gap: 10 }}>
 {PRODUCTS.map((p) => (
@@ -88,7 +88,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 </div>
 ))}
 </section>
-​<form onSubmit={placeOrder} style={{ display: "grid", gap: 10, border: "1px solid #ccc", borderRadius: 8, padding: 14 }}>
+<form onSubmit={placeOrder} style={{ display: "grid", gap: 10, border: "1px solid #ccc", borderRadius: 8, padding: 14 }}>
 <h2 style={{ margin: 0 }}>Checkout - Total Rs.{total}</h2>
 <input value={name} onChange={(e) => setName(e.target.value)} placeholder="नाम" required />
 <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="ईमेल या फ़ोन" required />
@@ -100,7 +100,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 </form>
 </div>
 )}
-​{portal === "orders" && (
+{portal === "orders" && (
 <div style={{ display: "grid", gap: 10 }}>
 {!orders.length && <p>अभी कोई ऑर्डर नहीं है।</p>}
 {orders.map((o) => (
@@ -116,7 +116,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 ))}
 </div>
 )}
-​{portal === "delivery" && (
+{portal === "delivery" && (
 <div style={{ display: "grid", gap: 10 }}>
 {[...orders].sort((a, b) => a.pincode.localeCompare(b.pincode)).map((o) => (
 <div key={o.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
@@ -129,7 +129,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 ))}
 </div>
 )}
-​{portal === "seller" && (
+{portal === "seller" && (
 <div style={{ display: "grid", gap: 10 }}>
 <div><strong>Low Stock Alerts:</strong> {lowStock.map((p) => p.name + " (" + p.stock + ")").join(", ") || "None"}</div>
 {orders.map((o) => (
@@ -139,7 +139,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 ))}
 </div>
 )}
-​{portal === "admin" && (
+{portal === "admin" && (
 <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
 <div>Total Orders: {orders.length}</div>
 <div>Delivered: {orders.filter((o) => o.status === "Delivered").length}</div>
@@ -149,7 +149,7 @@ setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, rating: { itemStars, 
 </div>
 );
 }
-​ReactDOM.createRoot(document.getElementById("root")!).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
 <React.StrictMode>
 <App />
 </React.StrictMode>
