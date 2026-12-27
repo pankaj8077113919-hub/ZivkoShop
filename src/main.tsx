@@ -302,6 +302,12 @@ return (
 <div style={{ fontSize: 13, color: "#475569" }}>Worker: {WORKER_URL}</div>
 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
 <button style={primaryBtn} onClick={exportCsv}>Export Orders CSV</button>
+            <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+              <strong>Auto Rules & Alerts Log</strong>
+              <div style={{ fontSize: 13, color: "#334155" }}>true {products.filter((x) => x.stock <= 5).map((x) => x.name).join(", ") || "None"}</div>
+              <div style={{ fontSize: 13, color: "#334155" }}>Flagged orders: {orders.filter((x) => !/^d{6}$/.test(x.pincode)).length}</div>
+              <div style={{ fontSize: 13, color: "#334155" }}>Avg rating: {(orders.filter((x) => x.rating).reduce((a, x) => a + (x.rating?.itemStars || 0), 0) / Math.max(1, orders.filter((x) => x.rating).length)).toFixed(1)}</div>
+            </div>
 <button style={btn} onClick={() => { setProducts(INIT_PRODUCTS); setOrders(SEED_ORDERS); notify("Demo data reset"); }}>Reset Demo Data</button>
 </div>
 </div>
