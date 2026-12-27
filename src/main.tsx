@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { sendOrderAlert } from "./lib/orderAlert";
 
-const GOOGLE_CLIENT_ID = "732129489148-pnnkcc6.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "732129489148-pnnkcc646lv77ghnsa42pgcgs972u6r2.apps.googleusercontent.com";
 
 declare global {
   interface Window {
