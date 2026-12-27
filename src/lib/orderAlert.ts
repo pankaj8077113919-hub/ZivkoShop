@@ -3,11 +3,11 @@ const TELEGRAM_WORKER_URL =
 const WEB3FORMS_URL = "https://api.web3forms.com/submit";
 const WEB3FORMS_KEY = "6f2a2d41-a361-4540-8ec0-448c3a120333";
 const SENT_KEY = "zivkoshop_sent_alerts_v1";
-export async function sendOrderAlert(orderId: string, summary: string): Promise<void> {
+​export async function sendOrderAlert(orderId: string, summary: string): Promise<void> {
 if (!orderId) return;
 const seen = new Set<string>(JSON.parse(localStorage.getItem(SENT_KEY) || "[]"));
 if (seen.has(orderId)) return;
-try {
+​try {
 await Promise.allSettled([
 fetch(TELEGRAM_WORKER_URL, {
 method: "POST",
@@ -24,6 +24,8 @@ body: JSON.stringify({
 access_key: WEB3FORMS_KEY,
 subject: "ZivkoShop New Order: " + orderId,
 from_name: "ZivkoShop Orders",
+email: "pankaj8077113919@gmail.com",
+message: summary,
 orderId,
 details: summary
 })
