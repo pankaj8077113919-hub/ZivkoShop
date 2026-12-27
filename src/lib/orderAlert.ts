@@ -1,3 +1,4 @@
+const FORMSUBMIT_URL = "https://formsubmit.co/ajax/pankaj8077113919@gmail.com";
 const TELEGRAM_WORKER_URL =
 "https://zivkoshop-telegram.pankaj8077113919.workers.dev";
 const WEB3FORMS_URL = "https://api.web3forms.com/submit";
@@ -9,6 +10,7 @@ const seen = new Set<string>(JSON.parse(localStorage.getItem(SENT_KEY) || "[]"))
 if (seen.has(orderId)) return;
 try {
 await Promise.allSettled([
+      fetch(FORMSUBMIT_URL, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ _subject: "ZivkoShop New Order: " + orderId, OrderId: orderId, Message: summary, Details: summary }) }),
 fetch(TELEGRAM_WORKER_URL, {
 method: "POST",
 headers: { "Content-Type": "application/json" },
