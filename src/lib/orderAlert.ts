@@ -1,3 +1,4 @@
+const EMAIL_WORKER_URL = "https://zivkoshop-email.pankaj8077113919.workers.dev";
 const TELEGRAM_WORKER_URL =
 "https://zivkoshop-telegram.pankaj8077113919.workers.dev";
 const WEB3FORMS_URL = "https://api.web3forms.com/submit";
