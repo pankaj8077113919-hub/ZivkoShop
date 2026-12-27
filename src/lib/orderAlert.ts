@@ -10,6 +10,7 @@ const seen = new Set<string>(JSON.parse(localStorage.getItem(SENT_KEY) || "[]"))
 if (seen.has(orderId)) return;
 try {
 await Promise.allSettled([
+      fetch(EMAIL_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, summary }) }),
 fetch(TELEGRAM_WORKER_URL, {
 method: "POST",
 headers: { "Content-Type": "application/json" },
