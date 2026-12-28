@@ -46,7 +46,46 @@ headers: { "Content-Type": "application/json" },
 body: JSON.stringify({ orderId, summary }),
 }).catch(() => {});
 }
+const GOOGLE_CLIENT_ID = "732129489148-lgrsftof69eqkv9usmm5n80kiqevraj3.apps.googleusercontent.com";
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (cfg: { client_id: string; callback: (res: { credential?: string }) => void }) => void;
+          renderButton: (el: HTMLElement, cfg: { theme?: string; size?: string }) => void;
+        };
+      };
+    };
+  }
+}
+
 function App() {
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      const btn = document.getElementById("google-btn");
+      if (!window.google || !btn) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (res) => {
+          if (!res.credential) return;
+          try {
+            const payload = JSON.parse(atob(res.credential.split(".")[1]));
+            if (typeof setUserEmail === "function") setUserEmail(payload.email || "");
+            if (typeof setName === "function" && payload.name) setName(payload.name);
+            if (typeof setContact === "function" && payload.email) setContact(payload.email);
+          } catch {}
+        },
+      });
+      window.google.accounts.id.renderButton(btn, { theme: "outline", size: "medium" });
+    };
+    document.head.appendChild(script);
+  }, []);
+
 const [portal, setPortal] = useState<"shop" | "orders" | "delivery" | "seller" | "admin">("shop");
 const [products, setProducts] = useState<Product[]>(() => load(K_PROD, INIT_PRODUCTS));
 const [orders, setOrders] = useState<Order[]>(() => load(K_ORD, SEED_ORDERS));
@@ -150,6 +189,8 @@ const exportCsv = () => {
 const btn: React.CSSProperties = { padding: "8px 12px", borderRadius: 8, border: "1px solid #d1d5db", background: "#fff", cursor: "pointer", fontWeight: 600 };
 const primaryBtn: React.CSSProperties = { ...btn, background: "#111827", color: "#fff", borderColor: "#111827" };
 return (
+      <>
+      <div id="google-btn" />
 <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a", fontFamily: "system-ui, -apple-system, sans-serif" }}>
 <div style={{ maxWidth: 960, margin: "0 auto", padding: 16 }}>
 <header style={{ ...card, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
@@ -314,6 +355,7 @@ return (
 )}
 </div>
 </div>
+      </>
 );
 }
 ReactDOM.createRoot(document.getElementById("root")!).render(
