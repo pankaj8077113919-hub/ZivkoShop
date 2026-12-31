@@ -229,6 +229,30 @@ export default {
           }
         }
 
+        if (url.pathname === "/api/catalog" && request.method === "GET") {
+          return json({ products: [], serverTime: new Date().toISOString() }, 200, cors);
+        }
+        if (url.pathname === "/api/festivals" && request.method === "GET") {
+          return json({ festivals: [], activeFestival: null, festivalKillSwitch: false, serverTime: new Date().toISOString() }, 200, cors);
+        }
+        if (url.pathname === "/api/campaigns" && request.method === "GET") {
+          return json({ campaigns: [] }, 200, cors);
+        }
+        if (url.pathname === "/api/videos" && request.method === "GET") {
+          return json({ videos: [], hasMore: false }, 200, cors);
+        }
+        if (url.pathname === "/api/help-config" && request.method === "GET") {
+          return json({}, 200, cors);
+        }
+        if (url.pathname === "/api/serviceable-pincodes" && request.method === "GET") {
+          return json({ serviceablePincodes: [] }, 200, cors);
+        }
+        if (url.pathname === "/api/linked-apps/heartbeat" && request.method === "POST") {
+          return json({ ok: true }, 200, cors);
+        }
+        if (url.pathname === "/api/auth/me" && request.method === "GET") {
+          return json({ error: "Unauthorized" }, 401, cors);
+        }
         return json({ error: "Not found" }, 404, cors);
       } catch (err) {
         return json({ error: err?.message || "Internal error" }, 500, cors);

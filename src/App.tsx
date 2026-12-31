@@ -415,7 +415,7 @@ export default function App() {
       }
       if (catRes.ok) {
         const d = await catRes.json();
-        setProducts(d.products);
+        if (Array.isArray(d?.products)) setProducts(d.products);
         setServerTime(d.serverTime);
       }
       if (festRes.ok) {
