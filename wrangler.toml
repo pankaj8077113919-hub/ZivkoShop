@@ -10,6 +10,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "zivkoshop-db"
+database_id = "ACTUAL_UUID_HERE"
 
 [vars]
 COMMISSION_PCT = "10"
