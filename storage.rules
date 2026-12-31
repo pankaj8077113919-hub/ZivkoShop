@@ -1,0 +1,63 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (request.auth.token.role == 'admin' || request.auth.token.role == 'super_admin');
+    }
+
+    function isValidImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    function isValidVideo() {
+      return request.resource.contentType.matches('video/(mp4|webm)')
+        && request.resource.size <= 40 * 1024 * 1024;
+    }
+
+    /* Product multi-photo galleries (index 0..5) and product demo videos */
+    match /products/{productId}/variants/{variantId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() && (isValidImage() || isValidVideo());
+    }
+
+    /* Festival banners and 20-day campaign media */
+    match /festivals/{festivalId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImage();
+    }
+
+    match /campaigns/{campaignId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() && (isValidImage() || isValidVideo());
+    }
+
+    /* Customer review photos: user-scoped, JPEG/PNG/WebP max 5 MB */
+    match /reviews/{userId}/{productId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+    }
+
+    /* Return / exchange evidence photos */
+    match /returns/{userId}/{orderId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+    }
+
+    /* Generated PDF invoices: owner or admin read only */
+    match /invoices/{userId}/{orderId}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if false;
+    }
+
+    /* Default deny */
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

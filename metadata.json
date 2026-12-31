@@ -1,0 +1,8 @@
+{
+  "name": "ZivkoShop",
+  "description": "ZivkoShop multi-vendor shopping storefront with 15 color themes, automatic festival engine, multi-photo variant galleries, category size charts, atomic checkout, live tracking, and 3-day returns.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

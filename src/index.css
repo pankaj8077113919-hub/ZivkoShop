@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --zk-bg: #F8FAFC;
+  --zk-surface: #FFFFFF;
+  --zk-surface-alt: #F1F5F9;
+  --zk-border: #E2E8F0;
+  --zk-text: #0F172A;
+  --zk-text-muted: #475569;
+  --zk-primary: #0F4C81;
+  --zk-primary-hover: #0B3A63;
+  --zk-primary-contrast: #FFFFFF;
+  --zk-accent: #16A34A;
+  --zk-accent-soft: #DCFCE7;
+  --zk-header-bg: #0F4C81;
+  --zk-header-text: #FFFFFF;
+  --zk-card-ring: rgba(15, 76, 129, 0.14);
+  --zk-success: #15803D;
+  --zk-warning: #B45309;
+  --zk-danger: #B91C1C;
+  --zk-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --zk-font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --zk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--zk-font-body);
+    background-color: var(--zk-bg);
+    color: var(--zk-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--zk-font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--zk-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.zk-bg { background-color: var(--zk-bg); }
+.zk-surface { background-color: var(--zk-surface); }
+.zk-surface-alt { background-color: var(--zk-surface-alt); }
+.zk-border { border-color: var(--zk-border); }
+.zk-text { color: var(--zk-text); }
+.zk-muted { color: var(--zk-text-muted); }
+.zk-primary-bg { background-color: var(--zk-primary); color: var(--zk-primary-contrast); }
+.zk-primary-bg:hover { background-color: var(--zk-primary-hover); }
+.zk-primary-text { color: var(--zk-primary); }
+.zk-accent-bg { background-color: var(--zk-accent); color: #FFFFFF; }
+.zk-accent-text { color: var(--zk-accent); }
+.zk-accent-soft { background-color: var(--zk-accent-soft); }
+.zk-header { background-color: var(--zk-header-bg); color: var(--zk-header-text); }
+
+/* Hide scrollbars cleanly on horizontal carousels */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Subtle compositor-only festival shimmer (respects reduce motion) */
+@keyframes zk-float-soft {
+  0%, 100% { transform: translateY(0px); opacity: 0.72; }
+  50% { transform: translateY(-4px); opacity: 0.96; }
+}
+
+.zk-festival-float {
+  animation: zk-float-soft 4.2s ease-in-out infinite;
+}
+
+.reduce-motion .zk-festival-float,
+.reduce-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zk-festival-float {
+    animation: none;
+  }
+}
+
+/* Smooth fade-slide drawer */
+@keyframes zk-sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.zk-sheet-enter {
+  animation: zk-sheet-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Print invoice styles */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #FFFFFF !important; color: #000000 !important; }
+}

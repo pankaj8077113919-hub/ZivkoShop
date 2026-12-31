@@ -1,5 +1,24 @@
 name = "zivkoshop"
-compatibility_date = "2026-12-01"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zivkoshop-db"
+
+[vars]
+COMMISSION_PCT = "10"
+TELEGRAM_CHAT_ID = "8608376127"
+ZIVKO_ORDER_ALERT_EMAIL = "pankaj8077113919@gmail.com"
+APP_URL = "https://zivkoshop.pankaj8077113919.workers.dev"
+GOOGLE_CLOUD_PROJECT_ID = "gen-lang-client-0961563903"
+ALLOWED_ORIGINS = "https://zivkoshop.pankaj8077113919.workers.dev,https://ais-dev-kim7u7sstzhdtyafwhaut5-404383667770.asia-northeast1.run.app,https://ais-pre-kim7u7sstzhdtyafwhaut5-404383667770.asia-northeast1.run.app,https://zivkoshop.com,https://www.zivkoshop.com,http://localhost:3000,http://127.0.0.1:3000"
+
+[[kv_namespaces]]
+binding = "ZIVKO_KV"
+id = "965af6ac675d4aa4805404f7e6299461"

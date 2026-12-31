@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && request.auth.token.role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin') || hasRole('super_admin');
+    }
+
+    function isVendor(sellerId) {
+      return isSignedIn() && request.auth.token.sellerId == sellerId;
+    }
+
+    /* Default deny all paths unless explicitly permitted below */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    /* Public read-only storefront catalogs */
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.body.size() <= 1000;
+        allow update, delete: if isOwner(resource.data.userId) || isAdmin();
+      }
+
+      match /questions/{questionId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.question.size() <= 400;
+        allow update: if isAdmin() || isVendor(resource.data.sellerId);
+        allow delete: if isOwner(resource.data.userId) || isAdmin();
+      }
+    }
+
+    /* Festival themes & 20-day ad campaigns: server/admin managed only */
+    match /festival_themes/{festivalId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /app_content/{contentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if true;
+      allow write: if false; /* Updated strictly via zivkoCampaignScheduler & HTTP Cloud Functions */
+    }
+
+    /* Zivko Reels / Video Finds: public read only for approved videos; Owner/Admin publish */
+    match /videos/{videoId} {
+      allow read: if resource.data.moderationStatus == 'approved' || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /* Seller batch video upload queue: sellers submit pending_review; Owner/Admin approve/reject */
+    match /video_upload_queue/{queueId} {
+      allow read: if isAdmin() || isVendor(resource.data.sellerId);
+      allow create: if isSignedIn()
+        && isVendor(request.resource.data.sellerId)
+        && request.resource.data.moderationStatus == 'pending_review'
+        && request.resource.data.durationDays >= 1
+        && request.resource.data.durationDays <= 20
+        && request.resource.data.priority >= 1
+        && request.resource.data.priority <= 100
+        && request.resource.data.productId is string
+        && request.resource.data.colorDesignId is string;
+      allow update: if isAdmin()
+        && request.resource.data.moderationStatus in ['queued', 'pending_review', 'approved', 'rejected', 'expired'];
+      allow delete: if isAdmin();
+    }
+
+    /* User profile, theme preferences, wishlist, cart, and notifications */
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'customer'
+        && request.resource.data.uid == uid;
+      allow update: if isOwner(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.uid == resource.data.uid;
+      allow delete: if false; /* Use server-verified deletion request workflow */
+
+      match /preferences/{prefId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /cart/{itemId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /wishlist/{productId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /notifications/{notifId} {
+        allow read: if isOwner(uid);
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create, delete: if false;
+      }
+    }
+
+    /* Orders: server-authoritative ONLY (zero client writes to status, price, stock, or payment) */
+    match /orders/{masterOrderId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    /* Multi-vendor split seller_orders */
+    match /seller_orders/{sellerOrderId} {
+      allow read: if isOwner(resource.data.customerId)
+        || isVendor(resource.data.sellerId)
+        || isAdmin();
+      allow write: if false;
+    }
+
+    /* Stock reservations & inventory ledger: Cloud Functions only */
+    match /stock_reservations/{reservationId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /inventory_movements/{movementId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    /* Payment webhook records & OTP challenges: server-only */
+    match /payment_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /otp_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    /* Return / exchange requests: created via server function verifying 72-hour window */
+    match /return_requests/{returnId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow write: if false;
+    }
+
+    /* Account deletion requests */
+    match /account_deletion_requests/{reqId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'requested';
+      allow update, delete: if false;
+    }
+
+    /* Immutable audit logs: append-only by server functions, admin read-only */
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}
