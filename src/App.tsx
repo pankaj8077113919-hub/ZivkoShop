@@ -241,7 +241,7 @@ export default function App() {
     resolveActiveFestival(ZIVKO_FESTIVAL_PRESETS, new Date().toISOString())
   );
   const [campaigns, setCampaigns] = useState<CampaignDoc[]>(ZIVKO_CAMPAIGNS);
-  const [videos, setVideos] = useState<VideoReelDoc[]>(() => ZIVKO_VIDEO_REELS.slice(0, 4));
+  const [videos, setVideos] = useState<VideoReelDoc[]>(() => (Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS.slice(0, 4) : []));
   const [hasMoreVideos, setHasMoreVideos] = useState<boolean>(ZIVKO_VIDEO_REELS.length > 4);
   const [loadingMoreVideos, setLoadingMoreVideos] = useState(false);
   const [serverTime, setServerTime] = useState<string>(new Date().toISOString());
@@ -745,7 +745,7 @@ export default function App() {
     setSelectedProductId(productId);
     setSelectedVariantId(variantId);
     setRoute('product');
-    setRecentlyViewedIds((prev) => [productId, ...prev.filter((id) => id !== productId)].slice(0, 8));
+    setRecentlyViewedIds((prev) => [productId, ...(Array.isArray(prev) ? prev.filter((id) => id !== productId) : [])].slice(0, 8));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1648,7 +1648,7 @@ export default function App() {
             </div>
             <div className="divide-y zk-border text-xs">
               {orders.length > 0 ? (
-                orders.slice(0, 3).map((ord) => (
+                (Array.isArray(orders) ? orders.slice(0, 3) : []).map((ord) => (
                   <div key={ord.masterOrderId} className="py-2.5 space-y-0.5">
                     <div className="font-semibold">
                       {locale === 'hi' ? `ऑर्डर ${ord.masterOrderId}` : `Order ${ord.masterOrderId}`}

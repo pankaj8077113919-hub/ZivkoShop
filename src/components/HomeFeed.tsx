@@ -240,7 +240,7 @@ function ProductGridCard({
           <span className="text-[11px] font-medium zk-muted truncate">ZivkoShop</span>
           {/* Compact Color Swatch Dots */}
           <div className="flex items-center gap-1 shrink-0" aria-label="Available colors">
-            {product.variants.slice(0, 4).map((sw, idx) => (
+            {(Array.isArray(product?.variants) ? product.variants : []).slice(0, 4).map((sw, idx) => (
               <button
                 key={sw.variantId}
                 type="button"
@@ -424,7 +424,7 @@ export function HomeFeed({
   const recentProducts = recentlyViewedIds
     .map((id) => products.find((p) => p.id === id))
     .filter((p): p is ProductDoc => Boolean(p));
-  const stillLooking = recentProducts.length > 0 ? recentProducts : products.slice(0, 4);
+  const stillLooking = recentProducts.length > 0 ? recentProducts : (Array.isArray(products) ? products : []).slice(0, 4);
   const sellers = Array.from(new Map(products.map((p) => [p.seller.sellerId, p.seller])).values());
   const budgetItems = products.filter((p) => p.variants.some((v) => v.price <= 999));
   const photoReviews = products.flatMap((p) =>
@@ -899,7 +899,7 @@ export function HomeFeed({
 
       {/* Sections 11 & 12: Kids Apparel & Toys Picks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {products.filter((p) => p.category === 'kids').slice(0, 1).map((kidsItem) => (
+        {(Array.isArray(products) ? products.filter((p) => p.category === 'kids') : []).slice(0, 1).map((kidsItem) => (
           <section key={kidsItem.id} className="p-5 rounded-2xl zk-surface border zk-border flex flex-col sm:flex-row gap-4 items-center">
             <div className="w-full sm:w-44 aspect-[4/3] rounded-xl overflow-hidden shrink-0">
               <ProductVisual
@@ -923,7 +923,7 @@ export function HomeFeed({
           </section>
         ))}
 
-        {products.filter((p) => p.category === 'toys').slice(0, 1).map((toyItem) => (
+        {(Array.isArray(products) ? products.filter((p) => p.category === 'toys') : []).slice(0, 1).map((toyItem) => (
           <section key={toyItem.id} className="p-5 rounded-2xl zk-surface border zk-border flex flex-col sm:flex-row gap-4 items-center">
             <div className="w-full sm:w-44 aspect-[4/3] rounded-xl overflow-hidden shrink-0">
               <ProductVisual
@@ -1053,7 +1053,7 @@ export function HomeFeed({
       <section className="space-y-3">
         <h2 className="font-display font-bold text-lg">{t(locale, 'suggestedForYou')}</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {filteredProducts.slice(0, 4).map((p) => (
+          {(Array.isArray(filteredProducts) ? filteredProducts : []).slice(0, 4).map((p) => (
             <ProductGridCard
               key={p.id}
               product={p}
@@ -1099,7 +1099,7 @@ export function HomeFeed({
       <section className="space-y-3">
         <h2 className="font-display font-bold text-lg">{t(locale, 'photoReviews')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {photoReviews.slice(0, 4).map((rev) => (
+          {(Array.isArray(photoReviews) ? photoReviews : []).slice(0, 4).map((rev) => (
             <button
               key={rev.id}
               onClick={() => onSelectProduct(rev.productId)}
