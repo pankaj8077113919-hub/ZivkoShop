@@ -242,7 +242,7 @@ export default function App() {
   );
   const [campaigns, setCampaigns] = useState<CampaignDoc[]>(ZIVKO_CAMPAIGNS);
   const [videos, setVideos] = useState<VideoReelDoc[]>(() => (Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS.slice(0, 4) : []));
-  const [hasMoreVideos, setHasMoreVideos] = useState<boolean>(ZIVKO_VIDEO_REELS.length > 4);
+  const [hasMoreVideos, setHasMoreVideos] = useState<boolean>((Array.isArray(ZIVKO_VIDEO_REELS) && ZIVKO_VIDEO_REELS.length > 4));
   const [loadingMoreVideos, setLoadingMoreVideos] = useState(false);
   const [serverTime, setServerTime] = useState<string>(new Date().toISOString());
   const [orders, setOrders] = useState<MasterOrder[]>(() => loadCachedDeviceOrders());
@@ -1322,7 +1322,7 @@ export default function App() {
             allProducts={products}
             organicVideos={Array.from(
               new Map(
-                [...videos, ...ZIVKO_VIDEO_REELS]
+                [...(Array.isArray(videos) ? videos : []), ...(Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS : [])]
                   .filter((clip) => !clip.isAd)
                   .map((clip) => [clip.videoId, clip])
               ).values()
