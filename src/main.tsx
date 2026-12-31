@@ -66,9 +66,11 @@ const rootEl = document.getElementById('root');
 if (!rootEl) {
   document.body.innerHTML = '<pre style="padding:16px;color:#b91c1c;">Missing #root element</pre>';
 } else {
+  rootEl.innerHTML = '<div style="padding:12px;font-family:sans-serif;font-size:13px;color:#374151;">Loading ZivkoShop...</div>';
   const reactRoot = createRoot(rootEl);
   import('./App.tsx')
     .then(({ default: App }) => {
+      (window as unknown as Record<string, unknown>).__zivko_loaded = true;
       reactRoot.render(
         <AppErrorBoundary>
           <App />
