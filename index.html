@@ -12,8 +12,26 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      window.addEventListener("error", function (e) {
+        document.body.innerHTML =
+          "<pre style='padding:16px;white-space:pre-wrap;color:#900;background:#fff'>BOOT ERROR: " +
+          (e.message || e) +
+          "\n" +
+          (e.filename || "") +
+          ":" +
+          (e.lineno || "") +
+          "</pre>";
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        document.body.innerHTML =
+          "<pre style='padding:16px;white-space:pre-wrap;color:#900;background:#fff'>PROMISE ERROR: " +
+          ((e.reason && (e.reason.stack || e.reason.message)) || e.reason) +
+          "</pre>";
+      });
+    </script>
   </head>
-  <body data-zivko-boot="0"><script>document.body.setAttribute("data-zivko-boot","1");document.title="[BOOT] ZivkoShop";</script>
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
