@@ -229,7 +229,7 @@ export default function App() {
   ]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => readStorage<string[]>('zk_wishlist', []));
   const [cart, setCart] = useState<CartItem[]>(() => readStorage<CartItem[]>('zk_cart', []));
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => readStorage<string[]>('zk_recent', []));
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => { const v = readStorage<unknown>('zk_recent', []); return Array.isArray(v) ? v : []; });
   const [previewFestivalId, setPreviewFestivalId] = useState<string | null>(null);
   const [copiedCoupon, setCopiedCoupon] = useState('');
 
@@ -472,7 +472,7 @@ export default function App() {
       }
       if (vidRes.ok) {
         const d = await vidRes.json();
-        setVideos(d.videos);
+        setVideos(Array.isArray(d?.videos) ? d.videos : []);
         setHasMoreVideos(d.hasMore);
       }
       if (opts?.showSyncToast) {
@@ -725,7 +725,7 @@ export default function App() {
   const filteredProducts = useMemo(() => {
     // TEMPORARY BUILD SHORTCUT: Never run product ranker on the shortcut code.
     const effectiveQuery = searchQuery.trim() === TEMP_ADMIN_SHORTCUT_CODE ? '' : searchQuery;
-    const recentCategories = recentlyViewedIds
+    const recentCategories = (Array.isArray(recentlyViewedIds) ? recentlyViewedIds : [])
       .map((id) => products.find((p) => p.id === id)?.category)
       .filter((c): c is CategoryKey => Boolean(c));
     return rankZivkoProducts(products, {
@@ -1402,7 +1402,7 @@ export default function App() {
             onBrowseDeals={() => setRoute('home')}
             onOrderCreated={(newOrder) => {
               setCart([]);
-              setOrders((prev) => [newOrder, ...prev.filter((o) => o.masterOrderId !== newOrder.masterOrderId)]);
+              setOrders((prev) => [newOrder, ...(Array.isArray(prev) ? prev.filter((o) => o.masterOrderId !== newOrder.masterOrderId) : [])]);
               setUnreadNotifications((c) => c + 1);
               notifyDispatchUpdated();
               refreshServerData(authToken);
@@ -1472,7 +1472,7 @@ export default function App() {
               setAccountInitialSubView('profile');
             }}
             onOrderUpdated={(updated) => {
-              setOrders((prev) => prev.map((o) => (o.masterOrderId === updated.masterOrderId ? updated : o)));
+              setOrders((prev) => (Array.isArray(prev) ? prev.map((o) => (o.masterOrderId === updated.masterOrderId ? updated : o)) : []));
               notifyDispatchUpdated();
               refreshServerData(authToken);
             }}
