@@ -1,24 +1,17 @@
-export interface Env {
-  ASSETS: { fetch: (req: Request) => Promise<Response> };
-  DB: D1Database;
-  ZIVKO_KV: KVNamespace;
-  APP_URL?: string;
-  ALLOWED_ORIGINS?: string;
-}
-
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/health") {
       return Response.json({
         ok: true,
         app: "zivkoshop",
-        hasDb: Boolean(env.DB),
-        hasKv: Boolean(env.ZIVKO_KV),
+        hasDb: Boolean(env && env.DB),
+        hasKv: Boolean(env && env.ZIVKO_KV)
       });
     }
-    const res = await env.ASSETS.fetch(request);
-    if (res.status !== 404 || url.pathname.startsWith("/assets/")) return res;
-    return env.ASSETS.fetch(new Request(new URL("/index.html", url.origin).toString(), request));
-  },
+    if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      return env.ASSETS.fetch(request);
+    }
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
 };
