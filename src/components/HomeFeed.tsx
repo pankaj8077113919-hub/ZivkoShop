@@ -416,7 +416,7 @@ export function HomeFeed({
   const activeSlide = SLIDER_SLIDES[sliderIdx];
   const mergedOrganicClips = Array.from(
     new Map(
-      [...videos, ...ZIVKO_VIDEO_REELS]
+      [...(Array.isArray(videos) ? videos : []), ...(Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS : [])]
         .filter((clip) => !clip.isAd)
         .map((clip) => [clip.videoId, clip])
     ).values()

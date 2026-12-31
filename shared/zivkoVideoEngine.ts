@@ -1,2 +1,2 @@
 // Auto-generated minimal stub to satisfy Vite build; replace with full source when available.
-export const ZIVKO_VIDEO_REELS: any = (_props?: any) => null;
+export const ZIVKO_VIDEO_REELS: any[] = [];
