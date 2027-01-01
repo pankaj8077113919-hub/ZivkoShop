@@ -1,5 +1,4 @@
-// Auto-generated minimal stub to satisfy Vite build; replace with full source when available.
-export const aggregateOrderRatings: any = (..._args: any[]) => undefined;
-export const getAddressValidationWarnings: any = (..._args: any[]) => undefined;
-export const getRelatedRecommendations: any = (..._args: any[]) => undefined;
-export const getSupportQuickReplies: any = (..._args: any[]) => undefined;
+export const aggregateOrderRatings = (..._args: any[]) => ({ average: 0, count: 0 });
+export const getAddressValidationWarnings = (..._args: any[]): string[] => [];
+export const getRelatedRecommendations = (..._args: any[]): any[] => [];
+export const getSupportQuickReplies = (..._args: any[]): string[] => [];

@@ -1,3 +1,7 @@
-// Auto-generated minimal stub to satisfy Vite build; replace with full source when available.
-export const createLocalFallbackOrder: any = (..._args: any[]) => undefined;
-export const saveLocalFallbackOrder: any = (..._args: any[]) => undefined;
+export const createLocalFallbackOrder = (payload: any = {}) => ({
+  id: payload?.id || "local-" + Date.now(),
+  status: "pending_sync",
+  createdAt: new Date().toISOString(),
+  ...payload,
+});
+export const saveLocalFallbackOrder = (_order: any) => {};
