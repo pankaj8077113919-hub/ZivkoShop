@@ -768,17 +768,19 @@ export default {
         }
         let order = null;
         if (env.ZIVKO_KV && typeof env.ZIVKO_KV.get === 'function') {
-          order = await env.ZIVKO_KV.get('order:' + oid, { type: 'json' }).catch(() => null);
+          const raw = await env.ZIVKO_KV.get('zivko:order:' + oid).catch(() => null);
+          if (raw) {
+            try { order = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (_) { order = raw; }
+          }
         }
         if (!order && env.DB && typeof env.DB.prepare === 'function') {
-          for (const sql of [
-            'SELECT * FROM orders WHERE order_id = ? OR master_order_id = ? LIMIT 1',
-            'SELECT * FROM orders WHERE orderId = ? OR masterOrderId = ? LIMIT 1'
-          ]) {
-            try {
-              const r = await env.DB.prepare(sql).bind(oid, oid).first();
-              if (r) { order = r; break; }
-            } catch (_) {}
+          const row = await env.DB.prepare('SELECT * FROM orders WHERE master_order_id = ? LIMIT 1').bind(oid).first().catch(() => null);
+          if (row) {
+            if (row.order_json) {
+              try { order = typeof row.order_json === 'string' ? JSON.parse(row.order_json) : row.order_json; } catch (_) { order = row; }
+            } else {
+              order = row;
+            }
           }
         }
         return new Response(JSON.stringify({ ok: !!order, orderId: oid, found: !!order, order: order || null }), {
