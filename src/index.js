@@ -48,6 +48,7 @@ export default {
         }
         const paymentStatus = String(body?.paymentStatus || body?.payment_status || "pending").toLowerCase();
         const status = String(body?.status || "confirmed");
+        const email = String(body?.email || body?.customerEmail || "").trim();
         const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
         let d1Saved = false;
         let kvSaved = false;
@@ -56,8 +57,8 @@ export default {
         if (env?.DB) {
           try {
             await env.DB.prepare(
-              "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
-            ).bind(orderId, status, paymentStatus, record.updatedAt).run();
+              "INSERT INTO orders (id, email, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(id) DO UPDATE SET email = CASE WHEN excluded.email != '' THEN excluded.email ELSE orders.email END, status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
+            ).bind(orderId, email, status, paymentStatus, record.updatedAt).run();
             d1Saved = true;
           } catch (err) {
             d1Error = String(err?.message || err);
