@@ -50,6 +50,8 @@ export default {
         const status = String(body?.status || "confirmed");
         const email = String(body?.email || body?.customerEmail || "").trim();
         const itemsJson = typeof body?.itemsJson === "string" && body.itemsJson.trim() ? body.itemsJson.trim() : (Array.isArray(body?.items) ? JSON.stringify(body.items) : "[]");
+        const rawTotal = Number(body?.total ?? body?.amount ?? 0);
+        const total = Number.isFinite(rawTotal) ? rawTotal : 0;
         const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
         let d1Saved = false;
         let kvSaved = false;
@@ -58,8 +60,8 @@ export default {
         if (env?.DB) {
           try {
             await env.DB.prepare(
-              "INSERT INTO orders (id, email, items_json, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(id) DO UPDATE SET email = CASE WHEN excluded.email != '' THEN excluded.email ELSE orders.email END, items_json = CASE WHEN excluded.items_json != '[]' THEN excluded.items_json ELSE orders.items_json END, status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
-            ).bind(orderId, email, itemsJson, status, paymentStatus, record.updatedAt).run();
+              "INSERT INTO orders (id, email, items_json, total, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(id) DO UPDATE SET email = CASE WHEN excluded.email != '' THEN excluded.email ELSE orders.email END, items_json = CASE WHEN excluded.items_json != '[]' THEN excluded.items_json ELSE orders.items_json END, total = CASE WHEN excluded.total > 0 THEN excluded.total ELSE orders.total END, status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
+            ).bind(orderId, email, itemsJson, total, status, paymentStatus, record.updatedAt).run();
             d1Saved = true;
           } catch (err) {
             d1Error = String(err?.message || err);
