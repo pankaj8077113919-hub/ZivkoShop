@@ -1463,6 +1463,21 @@ export function OrdersAccountView({
                         <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${paymentBadgeClass}`}>
                           {paymentBadgeLabel}
                         </span>
+                        {isPaid && (
+                          <span className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const gateUrl = `${window.location.origin}/?gateVerify=${encodeURIComponent(order.masterOrderId)}`;
+                                void navigator.clipboard?.writeText(gateUrl);
+                                window.open(gateUrl, '_blank', 'noopener,noreferrer');
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold hover:bg-emerald-500/20"
+                            >
+                              ✓ Gate Link
+                            </button>
+                          </span>
+                        )}
                         <span className="text-[10px] font-bold zk-muted font-mono-num">
                           {paymentLine}
                         </span>
