@@ -258,6 +258,52 @@ export default function App() {
   const [policyConfig, setPolicyConfig] = useState<ZivkoEditablePolicyConfig | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(() => loadStoredAuthSession()?.token ?? null);
   const [userProfile, setUserProfile] = useState<BuyerProfile | null>(() => loadStoredAuthSession()?.user ?? null);
+  const [gateVerifyOrderId, setGateVerifyOrderId] = useState<string>(() => {
+    try {
+      return (new URLSearchParams(window.location.search).get('gateVerify') || '').trim();
+    } catch {
+      return '';
+    }
+  });
+  const [gateVerifyStatus, setGateVerifyStatus] = useState<{
+    loading: boolean;
+    verified: boolean;
+    paymentStatus: string;
+    status: string;
+    checkedAt: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!gateVerifyOrderId) return;
+    let active = true;
+    setGateVerifyStatus({ loading: true, verified: false, paymentStatus: 'checking', status: '', checkedAt: '' });
+    fetch(`/api/gate-verify?order=${encodeURIComponent(gateVerifyOrderId)}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!active) return;
+        const pay = String(d?.paymentStatus || '').toLowerCase();
+        setGateVerifyStatus({
+          loading: false,
+          verified: Boolean(d?.verified && pay === 'paid'),
+          paymentStatus: pay || 'unknown',
+          status: String(d?.status || ''),
+          checkedAt: String(d?.checkedAt || ''),
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setGateVerifyStatus({
+          loading: false,
+          verified: false,
+          paymentStatus: 'unverified',
+          status: '',
+          checkedAt: '',
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [gateVerifyOrderId]);
 
   // Navigation & UI overlays
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('for_you');
@@ -1024,6 +1070,47 @@ export default function App() {
 
   return (
     <div className="min-h-screen zk-bg zk-text flex flex-col overflow-x-hidden">
+      {gateVerifyOrderId && (
+        <div
+          className={`sticky top-0 z-50 border-b-4 px-4 py-3 text-sm font-semibold flex flex-wrap items-center justify-between gap-2 ${
+            gateVerifyStatus?.verified
+              ? 'bg-emerald-950/95 border-emerald-500 text-emerald-100'
+              : 'bg-amber-950/95 border-amber-500 text-amber-100'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
+                gateVerifyStatus?.verified
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+              }`}
+            >
+              {gateVerifyStatus?.verified ? '✓' : '!'}
+            </span>
+            <div>
+              <div className="font-mono-num tracking-wide">
+                {gateVerifyStatus?.loading
+                  ? `CHECKING GATE · ${gateVerifyOrderId}`
+                  : gateVerifyStatus?.verified
+                  ? `PAID · GATE VERIFIED · ${gateVerifyOrderId}`
+                  : `HOLD AT GATE · UNVERIFIED · ${gateVerifyOrderId}`}
+              </div>
+              <div className="text-[11px] opacity-80">
+                Payment: {(gateVerifyStatus?.paymentStatus || 'unknown').toUpperCase()}
+                {gateVerifyStatus?.checkedAt ? ` · ${gateVerifyStatus.checkedAt}` : ''}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGateVerifyOrderId('')}
+            className="px-2.5 py-1 rounded-lg border border-white/20 text-xs hover:bg-white/10"
+          >
+            Close
+          </button>
+        </div>
+      )}
       {/* Compact Sticky Top Bar */}
       <header className="sticky top-0 z-40 zk-header shadow-sm no-print">
         <div className="max-w-7xl mx-auto pl-5 pr-4 sm:px-6 py-2.5 space-y-2.5">
