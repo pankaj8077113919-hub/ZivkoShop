@@ -12,6 +12,7 @@ function escapeHtml(s: string): string {
 
 function showFatalError(title: string, err: unknown) {
   try { console.error("[ZivkoFatal]", title, err); } catch {}
+  try { console.error("[ZivkoFatal]", title, err); } catch {}
   const root = document.getElementById('root');
   if (!root) return;
   const raw =
