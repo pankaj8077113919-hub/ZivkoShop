@@ -756,6 +756,25 @@ export default {
         }, 200, request, env);
       }
     }
+    if (pathname === '/api/gate-verify' && request.method === 'GET') {
+      const url = new URL(request.url);
+      const oid = (url.searchParams.get('order') || url.searchParams.get('orderId') || '').trim();
+      if (!oid) {
+        return new Response(JSON.stringify({ ok: false, error: 'order required' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+      let order = env.ZIVKO_KV ? await env.ZIVKO_KV.get('order:' + oid, { type: 'json' }) : null;
+      if (!order && env.DB) {
+        const r = await env.DB.prepare('SELECT * FROM orders WHERE order_id = ? OR master_order_id = ? LIMIT 1').bind(oid, oid).first();
+        if (r) order = r;
+      }
+      return new Response(JSON.stringify({ ok: !!order, orderId: oid, found: !!order, order: order || null }), {
+        status: order ? 200 : 404,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      });
+    }
 
     /* -------------------------------------------------------------------------- */
     /*  3. /api/refunds (GET refunds, POST refund request, PATCH approve/reject)  */
