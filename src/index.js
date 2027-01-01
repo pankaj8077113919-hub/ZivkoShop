@@ -39,45 +39,45 @@ export default {
         checkedAt: new Date().toISOString()
       });
     }
-        if (request.method === "POST" && url.pathname === "/api/order-sync") {
-      const body = await request.json().catch(() => null);
-      const orderId = String(body?.orderId || "").trim();
-      if (!orderId) {
-        return Response.json({ ok: false, error: "orderId required" }, { status: 400 });
-      }
-      const paymentStatus = String(body?.paymentStatus || body?.payment_status || "pending").toLowerCase();
-      const status = String(body?.status || "confirmed");
-      const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
-      let d1Saved = false;
-      let kvSaved = false;
-      let d1Error = null;
-      if (env?.DB) {
-        try {
-          await env.DB.prepare(
-            "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
-          ).bind(orderId, status, paymentStatus, record.updatedAt).run();
-          d1Saved = true;
-        } catch (err) {
-          d1Error = String(err?.message || err);
+            if (request.method === "POST" && url.pathname === "/api/order-sync") {
+      try {
+        const body = await request.json().catch(() => null);
+        const orderId = String(body?.orderId || "").trim();
+        if (!orderId) {
+          return Response.json({ ok: false, error: "orderId required" }, { status: 400 });
         }
+        const paymentStatus = String(body?.paymentStatus || body?.payment_status || "pending").toLowerCase();
+        const status = String(body?.status || "confirmed");
+        const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
+        let d1Saved = false;
+        let kvSaved = false;
+        let d1Error = null;
+        let kvError = null;
+        if (env?.DB) {
+          try {
+            await env.DB.prepare(
+              "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
+            ).bind(orderId, status, paymentStatus, record.updatedAt).run();
+            d1Saved = true;
+          } catch (err) {
+            d1Error = String(err?.message || err);
+          }
+        }
+        if (env?.ZIVKO_KV) {
+          try {
+            await env.ZIVKO_KV.put(`order:${orderId}`, JSON.stringify(record));
+            kvSaved = true;
+          } catch (err) {
+            kvError = String(err?.message || err);
+          }
+        }
+        return Response.json(
+          { ok: d1Saved || kvSaved, record, d1Saved, kvSaved, d1Error, kvError },
+          { status: d1Saved || kvSaved ? 200 : 500 }
+        );
+      } catch (err) {
+        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 500 });
       }
-      if (env?.ZIVKO_KV) {
-        try {
-          await env.ZIVKO_KV.put(`order:${orderId}`, JSON.stringify(record));
-          kvSaved = true;
-        } catch (_) {}
-      }
-      return Response.json({ ok: d1Saved || kvSaved, record, d1Saved, kvSaved, d1Error }, { status: d1Saved || kvSaved ? 200 : 500 });
-
-      if (env && env.ZIVKO_KV) {
-        await env.ZIVKO_KV.put("order:" + orderId, JSON.stringify(record));
-      }
-      if (env && env.DB) {
-        await env.DB.prepare(
-          "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
-        ).bind(orderId, status, paymentStatus, record.updatedAt).run();
-      }
-      return Response.json({ ok: true, ...record });
     }
     if (url.pathname === "/api/health") {
       return Response.json({
