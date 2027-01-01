@@ -52,6 +52,7 @@ import { SellerPortalApp } from './components/SellerPortalApp.tsx';
 import { ThemeSwitcherDrawer } from './components/ThemeSwitcherDrawer.tsx';
 import { clearVerifiedEmailStorage, disableGoogleAutoSelect } from './components/EmailOtpBox.tsx';
 import { notifyDispatchUpdated, subscribeDispatchUpdates } from './lib/dispatchSync.ts';
+import { syncOrderToGate } from './lib/orderSyncGate.ts';
 import {
   clearGoogleIdToken,
   clearStoredAuthSession,
@@ -229,19 +230,11 @@ export default function App() {
   ]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => readStorage<string[]>('zk_wishlist', []));
   const [cart, setCart] = useState<CartItem[]>(() => readStorage<CartItem[]>('zk_cart', []));
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => { const v = readStorage<unknown>('zk_recent', []); return Array.isArray(v) ? v : []; });
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => readStorage<string[]>('zk_recent', []));
   const [previewFestivalId, setPreviewFestivalId] = useState<string | null>(null);
   const [copiedCoupon, setCopiedCoupon] = useState('');
 
   // Server-fetched authoritative data (seeded initially from shared catalogs so first paint is instant)
-  const mergeCatalogProducts = (prev: ProductDoc[], incoming: ProductDoc[]): ProductDoc[] => {
-  if (!Array.isArray(incoming) || incoming.length === 0) return prev;
-  const byId = new Map<string, ProductDoc>();
-  for (const item of prev) byId.set(item.id, item);
-  for (const item of incoming) byId.set(item.id, item);
-  return Array.from(byId.values());
-};
-
   const [products, setProducts] = useState<ProductDoc[]>(ZIVKO_PRODUCTS);
   const [syncingStorefront, setSyncingStorefront] = useState(false);
   const [festivals, setFestivals] = useState<FestivalThemeDoc[]>(ZIVKO_FESTIVAL_PRESETS);
@@ -249,8 +242,8 @@ export default function App() {
     resolveActiveFestival(ZIVKO_FESTIVAL_PRESETS, new Date().toISOString())
   );
   const [campaigns, setCampaigns] = useState<CampaignDoc[]>(ZIVKO_CAMPAIGNS);
-  const [videos, setVideos] = useState<VideoReelDoc[]>(() => (Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS.slice(0, 4) : []));
-  const [hasMoreVideos, setHasMoreVideos] = useState<boolean>((Array.isArray(ZIVKO_VIDEO_REELS) && ZIVKO_VIDEO_REELS.length > 4));
+  const [videos, setVideos] = useState<VideoReelDoc[]>(() => ZIVKO_VIDEO_REELS.slice(0, 4));
+  const [hasMoreVideos, setHasMoreVideos] = useState<boolean>(ZIVKO_VIDEO_REELS.length > 4);
   const [loadingMoreVideos, setLoadingMoreVideos] = useState(false);
   const [serverTime, setServerTime] = useState<string>(new Date().toISOString());
   const [orders, setOrders] = useState<MasterOrder[]>(() => loadCachedDeviceOrders());
@@ -258,52 +251,6 @@ export default function App() {
   const [policyConfig, setPolicyConfig] = useState<ZivkoEditablePolicyConfig | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(() => loadStoredAuthSession()?.token ?? null);
   const [userProfile, setUserProfile] = useState<BuyerProfile | null>(() => loadStoredAuthSession()?.user ?? null);
-  const [gateVerifyOrderId, setGateVerifyOrderId] = useState<string>(() => {
-    try {
-      return (new URLSearchParams(window.location.search).get('gateVerify') || '').trim();
-    } catch {
-      return '';
-    }
-  });
-  const [gateVerifyStatus, setGateVerifyStatus] = useState<{
-    loading: boolean;
-    verified: boolean;
-    paymentStatus: string;
-    status: string;
-    checkedAt: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!gateVerifyOrderId) return;
-    let active = true;
-    setGateVerifyStatus({ loading: true, verified: false, paymentStatus: 'checking', status: '', checkedAt: '' });
-    fetch(`/api/gate-verify?order=${encodeURIComponent(gateVerifyOrderId)}`, { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (!active) return;
-        const pay = String(d?.paymentStatus || '').toLowerCase();
-        setGateVerifyStatus({
-          loading: false,
-          verified: Boolean(d?.verified && pay === 'paid'),
-          paymentStatus: pay || 'unknown',
-          status: String(d?.status || ''),
-          checkedAt: String(d?.checkedAt || ''),
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setGateVerifyStatus({
-          loading: false,
-          verified: false,
-          paymentStatus: 'unverified',
-          status: '',
-          checkedAt: '',
-        });
-      });
-    return () => {
-      active = false;
-    };
-  }, [gateVerifyOrderId]);
 
   // Navigation & UI overlays
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('for_you');
@@ -469,7 +416,7 @@ export default function App() {
       }
       if (catRes.ok) {
         const d = await catRes.json();
-        if (Array.isArray(d?.products)) setProducts((prev) => mergeCatalogProducts(prev, d.products));
+        setProducts(d.products);
         setServerTime(d.serverTime);
       }
       if (festRes.ok) {
@@ -526,7 +473,7 @@ export default function App() {
       }
       if (vidRes.ok) {
         const d = await vidRes.json();
-        setVideos(Array.isArray(d?.videos) ? d.videos : []);
+        setVideos(d.videos);
         setHasMoreVideos(d.hasMore);
       }
       if (opts?.showSyncToast) {
@@ -622,7 +569,7 @@ export default function App() {
         const resp = await fetch('/api/catalog', { cache: 'no-store' });
         if (!active || !resp.ok) return;
         const d = (await resp.json()) as { products?: ProductDoc[]; serverTime?: string };
-        if (Array.isArray(d.products)) setProducts((prev) => mergeCatalogProducts(prev, d.products));
+        if (Array.isArray(d.products)) setProducts(d.products);
         if (d.serverTime) setServerTime(d.serverTime);
       } catch {
         // Ignore transient offline polls
@@ -779,7 +726,7 @@ export default function App() {
   const filteredProducts = useMemo(() => {
     // TEMPORARY BUILD SHORTCUT: Never run product ranker on the shortcut code.
     const effectiveQuery = searchQuery.trim() === TEMP_ADMIN_SHORTCUT_CODE ? '' : searchQuery;
-    const recentCategories = (Array.isArray(recentlyViewedIds) ? recentlyViewedIds : [])
+    const recentCategories = recentlyViewedIds
       .map((id) => products.find((p) => p.id === id)?.category)
       .filter((c): c is CategoryKey => Boolean(c));
     return rankZivkoProducts(products, {
@@ -799,7 +746,7 @@ export default function App() {
     setSelectedProductId(productId);
     setSelectedVariantId(variantId);
     setRoute('product');
-    setRecentlyViewedIds((prev) => [productId, ...(Array.isArray(prev) ? prev.filter((id) => id !== productId) : [])].slice(0, 8));
+    setRecentlyViewedIds((prev) => [productId, ...prev.filter((id) => id !== productId)].slice(0, 8));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1070,47 +1017,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen zk-bg zk-text flex flex-col overflow-x-hidden">
-      {gateVerifyOrderId && (
-        <div
-          className={`sticky top-0 z-50 border-b-4 px-4 py-3 text-sm font-semibold flex flex-wrap items-center justify-between gap-2 ${
-            gateVerifyStatus?.verified
-              ? 'bg-emerald-950/95 border-emerald-500 text-emerald-100'
-              : 'bg-amber-950/95 border-amber-500 text-amber-100'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
-                gateVerifyStatus?.verified
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
-              }`}
-            >
-              {gateVerifyStatus?.verified ? '✓' : '!'}
-            </span>
-            <div>
-              <div className="font-mono-num tracking-wide">
-                {gateVerifyStatus?.loading
-                  ? `CHECKING GATE · ${gateVerifyOrderId}`
-                  : gateVerifyStatus?.verified
-                  ? `PAID · GATE VERIFIED · ${gateVerifyOrderId}`
-                  : `HOLD AT GATE · UNVERIFIED · ${gateVerifyOrderId}`}
-              </div>
-              <div className="text-[11px] opacity-80">
-                Payment: {(gateVerifyStatus?.paymentStatus || 'unknown').toUpperCase()}
-                {gateVerifyStatus?.checkedAt ? ` · ${gateVerifyStatus.checkedAt}` : ''}
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setGateVerifyOrderId('')}
-            className="px-2.5 py-1 rounded-lg border border-white/20 text-xs hover:bg-white/10"
-          >
-            Close
-          </button>
-        </div>
-      )}
       {/* Compact Sticky Top Bar */}
       <header className="sticky top-0 z-40 zk-header shadow-sm no-print">
         <div className="max-w-7xl mx-auto pl-5 pr-4 sm:px-6 py-2.5 space-y-2.5">
@@ -1417,7 +1323,7 @@ export default function App() {
             allProducts={products}
             organicVideos={Array.from(
               new Map(
-                [...(Array.isArray(videos) ? videos : []), ...(Array.isArray(ZIVKO_VIDEO_REELS) ? ZIVKO_VIDEO_REELS : [])]
+                [...videos, ...ZIVKO_VIDEO_REELS]
                   .filter((clip) => !clip.isAd)
                   .map((clip) => [clip.videoId, clip])
               ).values()
@@ -1497,10 +1403,25 @@ export default function App() {
             onBrowseDeals={() => setRoute('home')}
             onOrderCreated={(newOrder) => {
               setCart([]);
-              setOrders((prev) => [newOrder, ...(Array.isArray(prev) ? prev.filter((o) => o.masterOrderId !== newOrder.masterOrderId) : [])]);
+              setOrders((prev) => [newOrder, ...prev.filter((o) => o.masterOrderId !== newOrder.masterOrderId)]);
               setUnreadNotifications((c) => c + 1);
               notifyDispatchUpdated();
               refreshServerData(authToken);
+              void syncOrderToGate({
+                orderId: newOrder.masterOrderId,
+                paymentStatus: newOrder.paymentStatus,
+                status: newOrder.status,
+                email: newOrder.customerEmail,
+                items: newOrder.sellerOrders?.[0]?.items || [],
+                total: newOrder.totalAmount,
+                customerName: newOrder.customerName,
+                customerPhone: newOrder.customerPhone,
+                addressLine: newOrder.addressLine,
+                city: newOrder.city,
+                pincode: newOrder.pincode,
+                paymentMethod: newOrder.paymentMethod,
+                order: newOrder,
+              });
               showToast(`Order ${newOrder.masterOrderId} confirmed!`);
             }}
             onViewOrders={() => {
@@ -1567,7 +1488,7 @@ export default function App() {
               setAccountInitialSubView('profile');
             }}
             onOrderUpdated={(updated) => {
-              setOrders((prev) => (Array.isArray(prev) ? prev.map((o) => (o.masterOrderId === updated.masterOrderId ? updated : o)) : []));
+              setOrders((prev) => prev.map((o) => (o.masterOrderId === updated.masterOrderId ? updated : o)));
               notifyDispatchUpdated();
               refreshServerData(authToken);
             }}
@@ -1743,7 +1664,7 @@ export default function App() {
             </div>
             <div className="divide-y zk-border text-xs">
               {orders.length > 0 ? (
-                (Array.isArray(orders) ? orders.slice(0, 3) : []).map((ord) => (
+                orders.slice(0, 3).map((ord) => (
                   <div key={ord.masterOrderId} className="py-2.5 space-y-0.5">
                     <div className="font-semibold">
                       {locale === 'hi' ? `ऑर्डर ${ord.masterOrderId}` : `Order ${ord.masterOrderId}`}
