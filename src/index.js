@@ -757,23 +757,40 @@ export default {
       }
     }
     if (pathname === '/api/gate-verify' && request.method === 'GET') {
-      const url = new URL(request.url);
-      const oid = (url.searchParams.get('order') || url.searchParams.get('orderId') || '').trim();
-      if (!oid) {
-        return new Response(JSON.stringify({ ok: false, error: 'order required' }), {
-          status: 400,
+      try {
+        const url = new URL(request.url);
+        const oid = (url.searchParams.get('order') || url.searchParams.get('orderId') || '').trim();
+        if (!oid) {
+          return new Response(JSON.stringify({ ok: false, error: 'order required' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+          });
+        }
+        let order = null;
+        if (env.ZIVKO_KV && typeof env.ZIVKO_KV.get === 'function') {
+          order = await env.ZIVKO_KV.get('order:' + oid, { type: 'json' }).catch(() => null);
+        }
+        if (!order && env.DB && typeof env.DB.prepare === 'function') {
+          for (const sql of [
+            'SELECT * FROM orders WHERE order_id = ? OR master_order_id = ? LIMIT 1',
+            'SELECT * FROM orders WHERE orderId = ? OR masterOrderId = ? LIMIT 1'
+          ]) {
+            try {
+              const r = await env.DB.prepare(sql).bind(oid, oid).first();
+              if (r) { order = r; break; }
+            } catch (_) {}
+          }
+        }
+        return new Response(JSON.stringify({ ok: !!order, orderId: oid, found: !!order, order: order || null }), {
+          status: order ? 200 : 404,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ ok: false, error: err && err.message ? err.message : 'gate-verify error' }), {
+          status: 500,
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
         });
       }
-      let order = env.ZIVKO_KV ? await env.ZIVKO_KV.get('order:' + oid, { type: 'json' }) : null;
-      if (!order && env.DB) {
-        const r = await env.DB.prepare('SELECT * FROM orders WHERE order_id = ? OR master_order_id = ? LIMIT 1').bind(oid, oid).first();
-        if (r) order = r;
-      }
-      return new Response(JSON.stringify({ ok: !!order, orderId: oid, found: !!order, order: order || null }), {
-        status: order ? 200 : 404,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-      });
     }
 
     /* -------------------------------------------------------------------------- */
