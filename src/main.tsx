@@ -11,6 +11,7 @@ function escapeHtml(s: string): string {
 }
 
 function showFatalError(title: string, err: unknown) {
+  try { console.error("[ZivkoFatal]", title, err); } catch {}
   const root = document.getElementById('root');
   if (!root) return;
   const raw =
@@ -78,6 +79,7 @@ if (!rootEl) {
       );
     })
     .catch((err) => {
+      (window as unknown as Record<string, unknown>).__zivko_err = err;
       showFatalError('App Module Load Error', err);
     });
 }
