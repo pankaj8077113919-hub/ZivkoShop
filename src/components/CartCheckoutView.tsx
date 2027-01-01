@@ -77,6 +77,36 @@ interface CartCheckoutViewProps {
   policyConfig?: ZivkoEditablePolicyConfig | null;
 }
 
+async function syncOrderToGate(payload: {
+  orderId: string;
+  isPaid?: boolean;
+  status?: string;
+  email?: string;
+  items?: unknown[];
+  total?: number;
+}) {
+  const orderId = String(payload.orderId || "").trim();
+  if (!orderId) return;
+  const paymentStatus = payload.isPaid ? "paid" : "pending";
+  const status = payload.status || (payload.isPaid ? "confirmed" : "pending");
+  try {
+    await fetch("/api/order-sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        paymentStatus,
+        status,
+        email: payload.email || "",
+        items: payload.items || [],
+        total: payload.total ?? 0,
+      }),
+    });
+  } catch {
+    // Checkout UI flow ko na rokein
+  }
+}
+
 export function CartCheckoutView({
   locale,
   cart,
@@ -247,6 +277,8 @@ export function CartCheckoutView({
   } | null>(null);
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
+
+
   const [webhookStatusNote, setWebhookStatusNote] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => `idem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
 
@@ -820,6 +852,14 @@ export function CartCheckoutView({
 
         // Send non-blocking background alerts (Telegram + Email)
         void notifyOrderPlaced(fallbackOrder, itemsSnapshot);
+        void syncOrderToGate({
+          orderId: fallbackOrder.masterOrderId,
+          isPaid: String(fallbackOrder.paymentStatus || "").toLowerCase() === "paid",
+          status: fallbackOrder.status || "confirmed",
+          email: fallbackOrder.customerEmail || "",
+          items: itemsSnapshot,
+          total: fallbackOrder.totalAmount ?? 0,
+        });
         void sendOrderAlert(
           fallbackOrder.masterOrderId,
           buildOrderAlertSummary(fallbackOrder, itemsSnapshot)
