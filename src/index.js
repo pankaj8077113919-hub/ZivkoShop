@@ -48,6 +48,26 @@ export default {
       const paymentStatus = String(body?.paymentStatus || body?.payment_status || "pending").toLowerCase();
       const status = String(body?.status || "confirmed");
       const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
+      let d1Saved = false;
+      let kvSaved = false;
+      let d1Error = null;
+      if (env?.DB) {
+        try {
+          await env.DB.prepare(
+            "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
+          ).bind(orderId, status, paymentStatus, record.updatedAt).run();
+          d1Saved = true;
+        } catch (err) {
+          d1Error = String(err?.message || err);
+        }
+      }
+      if (env?.ZIVKO_KV) {
+        try {
+          await env.ZIVKO_KV.put(`order:${orderId}`, JSON.stringify(record));
+          kvSaved = true;
+        } catch (_) {}
+      }
+      return Response.json({ ok: d1Saved || kvSaved, record, d1Saved, kvSaved, d1Error }, { status: d1Saved || kvSaved ? 200 : 500 });
 
       if (env && env.ZIVKO_KV) {
         await env.ZIVKO_KV.put("order:" + orderId, JSON.stringify(record));
