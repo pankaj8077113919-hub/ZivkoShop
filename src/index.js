@@ -321,6 +321,24 @@ export default {
           }
         }
 
+        if ((!Array.isArray(orders) || orders.length === 0) && env.ZIVKO_KV && typeof env.ZIVKO_KV.get === 'function') {
+          try {
+            const rawIndex = await env.ZIVKO_KV.get('zivko:orders_index');
+            const ids = rawIndex ? JSON.parse(rawIndex) : [];
+            if (Array.isArray(ids) && ids.length > 0) {
+              const loaded = [];
+              for (const id of ids.slice(0, 100)) {
+                const key = typeof id === 'string' ? (id.startsWith('zivko:order:') ? id : 'zivko:order:' + id) : '';
+                if (!key) continue;
+                const rawOrder = await env.ZIVKO_KV.get(key);
+                if (rawOrder) {
+                  try { loaded.push(typeof rawOrder === 'string' ? JSON.parse(rawOrder) : rawOrder); } catch (_) {}
+                }
+              }
+              if (loaded.length > 0) orders = loaded;
+            }
+          } catch (_) {}
+        }
         return jsonResponse({ ok: true, orders, serverTime: new Date().toISOString() }, 200, request, env);
       }
 
