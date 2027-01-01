@@ -301,6 +301,35 @@ export function OrdersAccountView({
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<MasterOrder | null>(null);
   const [returnTarget, setReturnTarget] = useState<MasterOrder | null>(null);
   const [ratingTarget, setRatingTarget] = useState<MasterOrder | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<MasterOrder | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>('Changed my mind');
+  const [cancelNote, setCancelNote] = useState<string>('');
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelTarget) return;
+    const target = cancelTarget;
+    const reason = cancelReason === 'Other' && cancelNote.trim() ? cancelNote.trim() : cancelReason;
+    setCancellingOrderId(target.id);
+    const updatedOrder = {
+      ...target,
+      status: 'cancelled' as OrderStatus,
+      cancelReason: reason,
+      cancelledAt: new Date().toISOString(),
+    } as MasterOrder;
+    try {
+      await fetch(`/api/orders/${encodeURIComponent(target.id)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason, note: cancelNote.trim() }),
+      }).catch(() => null);
+    } finally {
+      onOrderUpdated(updatedOrder);
+      setCancellingOrderId(null);
+      setCancelTarget(null);
+      setCancelNote('');
+    }
+  };
   const [ratingsMap, setRatingsMap] = useState<Record<string, OrderRatingRecord>>(() =>
     loadAllOrderRatings()
   );
@@ -2400,6 +2429,71 @@ export function OrdersAccountView({
             </div>
           </div>
         )}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 text-white space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">Cancel Order · ऑर्डर रद्द करें</h3>
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="text-slate-400 hover:text-white text-sm"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-slate-300">
+              Order #{cancelTarget.id} — रद्द करने का कारण चुनें:
+            </p>
+            <div className="space-y-2 text-sm">
+              {[
+                'Changed my mind',
+                'Wrong item / size selected',
+                'Delivery taking too long',
+                'Found better price',
+                'Other',
+              ].map((reason) => (
+                <label key={reason} className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="cancelReason"
+                    value={reason}
+                    checked={cancelReason === reason}
+                    onChange={() => setCancelReason(reason)}
+                  />
+                  <span>{reason}</span>
+                </label>
+              ))}
+            </div>
+            {cancelReason === 'Other' && (
+              <input
+                type="text"
+                value={cancelNote}
+                onChange={(e) => setCancelNote(e.target.value)}
+                placeholder="कारण लिखें..."
+                className="w-full rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 text-sm text-white"
+              />
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200"
+              >
+                Keep Order
+              </button>
+              <button
+                type="button"
+                disabled={cancellingOrderId === cancelTarget.id}
+                onClick={() => void handleConfirmCancelOrder()}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50"
+              >
+                {cancellingOrderId === cancelTarget.id ? 'Cancelling...' : 'Confirm Cancel'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     );
   }
