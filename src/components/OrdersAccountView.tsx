@@ -1989,6 +1989,19 @@ export function OrdersAccountView({
                                 }
                               );
                               setShowReturnMapPicker(false);
+                              {order.status !== 'delivered' && order.status !== 'cancelled' && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCancelReason('Changed my mind');
+                                    setCancelNote('');
+                                    setCancelTarget(order);
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-500/40 text-rose-200 hover:bg-rose-500/15"
+                                >
+                                  Cancel Order
+                                </button>
+                              )}
                               setReturnError(null);
                               setReturnTarget(order);
                             }}
