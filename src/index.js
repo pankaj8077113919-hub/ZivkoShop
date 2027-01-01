@@ -39,6 +39,26 @@ export default {
         checkedAt: new Date().toISOString()
       });
     }
+        if (request.method === "POST" && url.pathname === "/api/order-sync") {
+      const body = await request.json().catch(() => null);
+      const orderId = String(body?.orderId || "").trim();
+      if (!orderId) {
+        return Response.json({ ok: false, error: "orderId required" }, { status: 400 });
+      }
+      const paymentStatus = String(body?.paymentStatus || body?.payment_status || "pending").toLowerCase();
+      const status = String(body?.status || "confirmed");
+      const record = { orderId, paymentStatus, status, updatedAt: new Date().toISOString() };
+
+      if (env && env.ZIVKO_KV) {
+        await env.ZIVKO_KV.put("order:" + orderId, JSON.stringify(record));
+      }
+      if (env && env.DB) {
+        await env.DB.prepare(
+          "INSERT INTO orders (id, status, payment_status, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payment_status = excluded.payment_status, updated_at = excluded.updated_at"
+        ).bind(orderId, status, paymentStatus, record.updatedAt).run();
+      }
+      return Response.json({ ok: true, ...record });
+    }
     if (url.pathname === "/api/health") {
       return Response.json({
         ok: true,
