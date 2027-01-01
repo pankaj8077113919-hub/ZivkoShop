@@ -234,6 +234,14 @@ export default function App() {
   const [copiedCoupon, setCopiedCoupon] = useState('');
 
   // Server-fetched authoritative data (seeded initially from shared catalogs so first paint is instant)
+  const mergeCatalogProducts = (prev: ProductDoc[], incoming: ProductDoc[]): ProductDoc[] => {
+  if (!Array.isArray(incoming) || incoming.length === 0) return prev;
+  const byId = new Map<string, ProductDoc>();
+  for (const item of prev) byId.set(item.id, item);
+  for (const item of incoming) byId.set(item.id, item);
+  return Array.from(byId.values());
+};
+
   const [products, setProducts] = useState<ProductDoc[]>(ZIVKO_PRODUCTS);
   const [syncingStorefront, setSyncingStorefront] = useState(false);
   const [festivals, setFestivals] = useState<FestivalThemeDoc[]>(ZIVKO_FESTIVAL_PRESETS);
@@ -415,7 +423,7 @@ export default function App() {
       }
       if (catRes.ok) {
         const d = await catRes.json();
-        if (Array.isArray(d?.products)) setProducts(d.products);
+        if (Array.isArray(d?.products)) setProducts((prev) => mergeCatalogProducts(prev, d.products));
         setServerTime(d.serverTime);
       }
       if (festRes.ok) {
@@ -568,7 +576,7 @@ export default function App() {
         const resp = await fetch('/api/catalog', { cache: 'no-store' });
         if (!active || !resp.ok) return;
         const d = (await resp.json()) as { products?: ProductDoc[]; serverTime?: string };
-        if (Array.isArray(d.products)) setProducts(d.products);
+        if (Array.isArray(d.products)) setProducts((prev) => mergeCatalogProducts(prev, d.products));
         if (d.serverTime) setServerTime(d.serverTime);
       } catch {
         // Ignore transient offline polls
