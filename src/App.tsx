@@ -300,7 +300,13 @@ export default function App() {
   useEffect(() => { localStorage.setItem('zk_theme_prefs', JSON.stringify(prefs)); }, [prefs]);
   useEffect(() => { localStorage.setItem('zk_pincode', JSON.stringify(pincode)); }, [pincode]);
   useEffect(() => { localStorage.setItem('zk_wishlist', JSON.stringify(wishlistIds)); }, [wishlistIds]);
-  useEffect(() => { localStorage.setItem('zk_cart', JSON.stringify(cart)); }, [cart]);
+  useEffect(() => {
+    try {
+      if (Array.isArray(cart)) {
+        localStorage.setItem('zk_cart', JSON.stringify(cart));
+      }
+    } catch {}
+  }, [cart]);
   useEffect(() => { localStorage.setItem('zk_recent', JSON.stringify(recentlyViewedIds)); }, [recentlyViewedIds]);
 
   // Persist seller portal route & session lock across reloads, tab switches, and back navigation

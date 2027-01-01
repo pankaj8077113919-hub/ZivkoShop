@@ -10,6 +10,20 @@ export interface AccountLocalStateData {
   rewardHistory: unknown[];
 }
 
+const toSafeMoney = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+};
+const dedupeList = (arr: unknown[]): unknown[] => {
+  const seen = new Set<string>();
+  const out: unknown[] = [];
+  for (const item of arr) {
+    const key = typeof item === 'string' ? item : JSON.stringify(item);
+    if (!seen.has(key)) { seen.add(key); out.push(item); }
+  }
+  return out;
+};
+
 function defaultState(): AccountLocalStateData {
   return {
     zivkoMoneyBalance: 0,
@@ -39,7 +53,7 @@ export const loadAccountLocalState = (userId?: string | null): AccountLocalState
     return {
       ...base,
       ...parsed,
-      zivkoMoneyBalance: typeof parsed.zivkoMoneyBalance === 'number' ? parsed.zivkoMoneyBalance : 0,
+      zivkoMoneyBalance: toSafeMoney(parsed.zivkoMoneyBalance),
       claimedGiftCards: Array.isArray(parsed.claimedGiftCards) ? parsed.claimedGiftCards : [],
       docsAttachments: Array.isArray(parsed.docsAttachments) ? parsed.docsAttachments : [],
       rewardHistory: Array.isArray(parsed.rewardHistory) ? parsed.rewardHistory : [],
@@ -62,12 +76,12 @@ export const mergeGuestAccountStateIntoUser = (userId?: string | null): AccountL
   const guestState = loadAccountLocalState(null);
   const merged: AccountLocalStateData = {
     ...userState,
-    zivkoMoneyBalance: Math.max(userState.zivkoMoneyBalance, guestState.zivkoMoneyBalance),
+    zivkoMoneyBalance: Math.max(toSafeMoney(userState.zivkoMoneyBalance), toSafeMoney(guestState.zivkoMoneyBalance)),
     savedUpiId: userState.savedUpiId || guestState.savedUpiId,
     cardNickname: userState.cardNickname || guestState.cardNickname,
-    claimedGiftCards: [...userState.claimedGiftCards, ...guestState.claimedGiftCards],
-    docsAttachments: [...userState.docsAttachments, ...guestState.docsAttachments],
-    rewardHistory: [...userState.rewardHistory, ...guestState.rewardHistory],
+    claimedGiftCards: dedupeList([...userState.claimedGiftCards, ...guestState.claimedGiftCards]),
+    docsAttachments: dedupeList([...userState.docsAttachments, ...guestState.docsAttachments]),
+    rewardHistory: dedupeList([...userState.rewardHistory, ...guestState.rewardHistory]),
   };
   saveAccountLocalState(userId, merged);
   return merged;
