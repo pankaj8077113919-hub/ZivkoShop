@@ -68,7 +68,7 @@ if (!rootEl) {
 } else {
   rootEl.innerHTML = '<div style="padding:12px;font-family:sans-serif;font-size:13px;color:#374151;">Loading ZivkoShop...</div>';
   const reactRoot = createRoot(rootEl);
-  import('./App.tsx')
+  import("./App.tsx")
     .then(({ default: App }) => {
       (window as unknown as Record<string, unknown>).__zivko_loaded = true;
       reactRoot.render(
