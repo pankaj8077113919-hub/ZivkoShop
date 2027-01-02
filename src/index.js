@@ -156,6 +156,21 @@ export default {
     /* -------------------------------------------------------------------------- */
     /*  1. /api/wallet (GET balance & ledger, POST credit/debit)                   */
     /* -------------------------------------------------------------------------- */
+    if (pathname === '/manifest.json') {
+      return new Response(JSON.stringify({
+        name: "ZivkoShop",
+        short_name: "ZivkoShop",
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#0f172a",
+        icons: [
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png" }
+        ]
+      }), { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    }
     if (pathname === '/api/wallet') {
       const email = (url.searchParams.get('email') || '').trim().toLowerCase();
 
@@ -216,6 +231,21 @@ export default {
 
         if (!targetEmail || amount <= 0) {
           return jsonResponse({ ok: false, error: 'Valid email and positive amount required' }, 400, request, env);
+const explicitRef = typeof body.referenceId === 'string' ? body.referenceId.trim() : '';
+      if (explicitRef && env.DB) {
+        const existing = await env.DB.prepare(
+          'SELECT id FROM wallet_ledger WHERE email = ? AND reference_id = ? AND type = ? LIMIT 1'
+        ).bind(targetEmail, explicitRef, type).first();
+        if (existing) {
+          const wRow = await env.DB.prepare('SELECT balance FROM wallets WHERE email = ?').bind(targetEmail).first();
+          return jsonResponse({
+            ok: true,
+            duplicateIgnored: true,
+            existingId: existing.id,
+            balance: wRow ? Number(wRow.balance) || 0 : 0,
+          }, 200, request, env);
+        }
+      }
         }
 
         let newBalance = 0;
